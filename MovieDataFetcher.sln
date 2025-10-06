@@ -1,0 +1,44 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{604A3BB8-D046-4F24-A371-6EE5C0D9E66D}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MovieDataFetcher.Web", "src\MovieDataFetcher.Web\MovieDataFetcher.Web.csproj", "{6176FE49-48F0-49F2-8B2D-B576BCF16BB8}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MovieDataFetcher.Infrastructure", "src\MovieDataFetcher.Infrastructure\MovieDataFetcher.Infrastructure.csproj", "{8FFEE320-A5D1-40AA-A6A7-9E1DAC9FA10E}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MovieDataFetcher.Services", "src\MovieDataFetcher.Services\MovieDataFetcher.Services.csproj", "{245B7DCA-2FAB-4322-AD91-0FA5DF29ABD4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6176FE49-48F0-49F2-8B2D-B576BCF16BB8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6176FE49-48F0-49F2-8B2D-B576BCF16BB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6176FE49-48F0-49F2-8B2D-B576BCF16BB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6176FE49-48F0-49F2-8B2D-B576BCF16BB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8FFEE320-A5D1-40AA-A6A7-9E1DAC9FA10E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8FFEE320-A5D1-40AA-A6A7-9E1DAC9FA10E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8FFEE320-A5D1-40AA-A6A7-9E1DAC9FA10E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8FFEE320-A5D1-40AA-A6A7-9E1DAC9FA10E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{245B7DCA-2FAB-4322-AD91-0FA5DF29ABD4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{245B7DCA-2FAB-4322-AD91-0FA5DF29ABD4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{245B7DCA-2FAB-4322-AD91-0FA5DF29ABD4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{245B7DCA-2FAB-4322-AD91-0FA5DF29ABD4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6176FE49-48F0-49F2-8B2D-B576BCF16BB8} = {604A3BB8-D046-4F24-A371-6EE5C0D9E66D}
+		{8FFEE320-A5D1-40AA-A6A7-9E1DAC9FA10E} = {604A3BB8-D046-4F24-A371-6EE5C0D9E66D}
+		{245B7DCA-2FAB-4322-AD91-0FA5DF29ABD4} = {604A3BB8-D046-4F24-A371-6EE5C0D9E66D}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {AC072A5A-F3A6-4883-B05A-760DB64B8328}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: movie-fetcher-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_PID=Express
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - movie-fetcher-network
+
+  servicebus-emulator:
+    image: mcr.microsoft.com/azure-messaging-servicebus-emulator:latest
+    container_name: movie-fetcher-servicebus
+    ports:
+      - "5672:5672"
+      - "5671:5671"
+      - "25672:25672"
+      - "15672:15672"
+    environment:
+      - AZURE_SERVICEBUS_CONNECTION_STRING=Endpoint=sb://localhost:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=your-key
+    networks:
+      - movie-fetcher-network
+
+  movie-fetcher-web:
+    build:
+      context: .
+      dockerfile: src/MovieDataFetcher.Web/Dockerfile
+    container_name: movie-fetcher-web
+    ports:
+      - "8080:80"
+      - "8081:443"
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=MovieDataFetcherDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=true;MultipleActiveResultSets=true
+      - ConnectionStrings__ServiceBus=Endpoint=sb://servicebus-emulator:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=your-key
+      - TmdbApi__ApiKey=2788e617c3311112ec93c6c35ee7384f
+    depends_on:
+      - sqlserver
+      - servicebus-emulator
+    networks:
+      - movie-fetcher-network
+
+volumes:
+  sqlserver_data:
+
+networks:
+  movie-fetcher-network:
+    driver: bridge
