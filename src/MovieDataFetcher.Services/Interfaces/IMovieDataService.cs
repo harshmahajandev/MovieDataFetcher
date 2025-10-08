@@ -1,15 +1,15 @@
 using MovieDataFetcher.Infrastructure.Models;
-using MovieDataFetcher.Services;
+using MovieDataFetcher.Services.Models;
 
 namespace MovieDataFetcher.Services.Interfaces;
 
-    public interface IMovieDataService
-    {
-        Task<MovieSearchResult> SearchMoviesAsync(string query, int page = 1);
-        Task<TmdbSearchResponse?> SearchMoviesRawAsync(string query, int page = 1);
-        Task<Movie?> GetMovieDetailsAsync(int movieId);
-        Task<byte[]?> GetMoviePosterAsync(string posterPath);
-    }
+public interface IMovieDataService
+{
+    Task<MovieSearchResult> SearchMoviesAsync(string query, int page = 1);
+    Task<TmdbSearchResponse?> SearchMoviesRawAsync(string query, int page = 1);
+    Task<Movie?> GetMovieDetailsAsync(int movieId);
+    Task<byte[]?> GetMoviePosterAsync(string posterPath);
+}
 
 public interface IMovieProcessingService
 {
@@ -19,4 +19,3 @@ public interface IMovieProcessingService
     Task SendMovieMetadataMessageAsync(int movieId, string movieTitle);
     Task SendMoviePosterMessageAsync(int movieId, string posterPath);
 }
-

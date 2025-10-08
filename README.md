@@ -9,8 +9,9 @@ A comprehensive movie data management application that fetches, processes, and s
 - **Asynchronous Processing**: Background processing of movie metadata and poster images
 - **Real-time Updates**: Live updates via Blazor Server with automatic polling
 - **Database Storage**: Persistent storage using Entity Framework Core with SQL Server
-- **Service Bus Integration**: Azure Service Bus for message-driven architecture
+- **Service Bus Integration**: Azure Service Bus for message-driven architecture (optional)
 - **Modern UI**: Responsive Blazor Server interface with real-time data binding
+- **Docker Support**: Full Docker Compose setup for easy deployment
 
 ## Architecture
 
@@ -30,9 +31,9 @@ A comprehensive movie data management application that fetches, processes, and s
                        │   (SQL Server)  │    │   (Azure)       │
                        │                 │    │                 │
                        │ • Movies        │    │ • Metadata      │
-                       │ • Genres        │    │   Queue         │
-                       │ • Actors        │    │ • Poster        │
-                       │ • Crew          │    │   Queue         │
+                       │                 │    │   Queue         │
+                       │                 │    │ • Poster        │
+                       │                 │    │   Queue         │
                        └─────────────────┘    └─────────────────┘
 ```
 
@@ -41,9 +42,10 @@ A comprehensive movie data management application that fetches, processes, and s
 - **Backend**: .NET 8 Web API with Blazor Server
 - **Database**: SQL Server with Entity Framework Core
 - **External API**: The Movie Database (TMDB) API
-- **Messaging**: Azure Service Bus (with local emulator)
+- **Messaging**: Azure Service Bus (optional, for advanced features)
 - **Frontend**: Blazor Server with real-time updates
 - **Architecture**: Clean Architecture with separation of concerns
+- **Containerization**: Docker and Docker Compose
 
 ## Project Structure
 
@@ -52,21 +54,21 @@ MovieDataFetcher/
 ├── src/
 │   ├── MovieDataFetcher.Infrastructure/     # Data layer
 │   │   ├── Models/                          # Domain models
-│   │   │   ├── Movie.cs                     # Movie entity
-│   │   │   ├── Genre.cs                     # Genre entity
-│   │   │   ├── Actor.cs                     # Actor entity
-│   │   │   └── MovieProcessingStatus.cs     # Processing status
+│   │   │   └── Movie.cs                     # Movie entity
 │   │   ├── Repositories/                    # Data access
-│   │   │   └── MovieRepository.cs           # Movie repository
+│   │   │   ├── IMovieRepository.cs          # Repository interface
+│   │   │   └── MovieRepository.cs           # Movie repository implementation
+│   │   ├── Migrations/                      # EF Core migrations
 │   │   └── MovieDbContext.cs                # EF Core context
 │   │
 │   ├── MovieDataFetcher.Services/           # Business logic layer
 │   │   ├── Interfaces/                      # Service contracts
 │   │   │   └── IMovieDataService.cs         # Movie data service interface
-│   │   ├── MessageHandlers/                 # Background services
+│   │   ├── MessageHandlers/                 # Background services (optional)
 │   │   │   ├── MovieMetadataHandler.cs      # Metadata processor
 │   │   │   └── MoviePosterHandler.cs        # Poster processor
 │   │   ├── Models/                          # Service models
+│   │   │   ├── Models.cs                    # DTOs and view models
 │   │   │   └── ServiceBusMessages.cs        # Message contracts
 │   │   ├── TmdbApiService.cs                # TMDB API integration
 │   │   └── MovieProcessingService.cs        # Processing orchestration
@@ -77,10 +79,16 @@ MovieDataFetcher/
 │       ├── Components/                      # Blazor components
 │       │   └── MovieSearch.razor            # Search interface
 │       ├── Pages/                           # Blazor pages
-│       │   └── _Host.cshtml                 # Host page
-│       └── Program.cs                       # Application startup
+│       │   ├── Index.razor                  # Home page
+│       │   ├── _Host.cshtml                 # Host page
+│       │   └── _Layout.cshtml               # Layout page
+│       ├── Shared/                          # Shared components
+│       │   └── MainLayout.razor             # Main layout
+│       ├── Program.cs                       # Application startup
+│       ├── appsettings.json                 # Configuration
+│       └── Dockerfile                       # Docker configuration
 │
-├── docker-compose.yml                       # Docker services
+├── docker-compose.yml                       # Docker services orchestration
 ├── MovieDataFetcher.sln                     # Solution file
 └── README.md                                # This file
 ```
@@ -89,12 +97,17 @@ MovieDataFetcher/
 
 ### Prerequisites
 
-- .NET 8 SDK
-- SQL Server (LocalDB or full instance)
-- Docker Desktop (for Service Bus emulator)
-- TMDB API Key (get free key from [TMDB](https://www.themoviedb.org/settings/api))
+- **For Docker Setup** (Recommended):
+  - Docker Desktop installed and running
+  - TMDB API Key (free from [TMDB](https://www.themoviedb.org/settings/api))
 
-### Quick Start with Docker
+- **For Local Development**:
+  - .NET 8 SDK
+  - SQL Server (LocalDB or full instance)
+  - TMDB API Key
+  - Azure Service Bus (optional, for background processing features)
+
+### Option 1: Quick Start with Docker (Recommended)
 
 1. **Clone the repository**
    ```bash
@@ -102,47 +115,127 @@ MovieDataFetcher/
    cd MovieDataFetcher
    ```
 
-2. **Start infrastructure services**
+2. **Get your TMDB API Key**
+   - Go to [The Movie Database (TMDB)](https://www.themoviedb.org/)
+   - Create an account or sign in
+   - Go to Settings > API
+   - Request an API key (v3 auth)
+   - Copy your API key
+
+3. **Update docker-compose.yml**
+   - Open `docker-compose.yml`
+   - Replace `YOUR_TMDB_API_KEY_HERE` with your actual TMDB API key on line 42
+
+4. **Start all services**
    ```bash
    docker-compose up -d
    ```
 
-3. **Configure API key**
-   - Update `src/MovieDataFetcher.Web/appsettings.json`
-   - Add your TMDB API key to `TmdbApi:ApiKey`
+   This will start:
+   - SQL Server (port 1433)
+   - The web application (port 8080)
+   
+   Note: The database will be created and migrations will run automatically on first startup.
 
-4. **Run the application**
+5. **Open your browser**
+   - Navigate to `http://localhost:8080`
+   - The Blazor interface will load automatically
+
+6. **Stop services**
+   ```bash
+   docker-compose down
+   ```
+
+   To remove all data including the database:
+   ```bash
+   docker-compose down -v
+   ```
+
+### Option 2: Local Development Setup
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd MovieDataFetcher
+   ```
+
+2. **Configure API key**
+   
+   Edit `src/MovieDataFetcher.Web/appsettings.json` and update:
+   ```json
+   {
+     "TmdbApi": {
+       "ApiKey": "YOUR_TMDB_API_KEY_HERE",
+       "BaseUrl": "https://api.themoviedb.org/3",
+       "ImageBaseUrl": "https://image.tmdb.org/t/p"
+     }
+   }
+   ```
+
+3. **Configure database connection** (optional)
+   
+   By default, the app uses SQL Server LocalDB. To use a different SQL Server instance, update the connection string:
+   ```json
+   {
+     "ConnectionStrings": {
+       "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=MovieDataFetcherDb;Trusted_Connection=true;MultipleActiveResultSets=true"
+     }
+   }
+   ```
+
+4. **Run database migrations**
+   ```bash
+   dotnet ef database update --project src/MovieDataFetcher.Infrastructure --startup-project src/MovieDataFetcher.Web
+   ```
+
+5. **Run the application**
    ```bash
    dotnet run --project src/MovieDataFetcher.Web
    ```
 
-5. **Open your browser**
+6. **Open your browser**
    - Navigate to `http://localhost:5036`
    - The Blazor interface will load automatically
 
-### Manual Setup (without Docker)
+### Option 3: Using Azure Service Bus (Advanced)
 
-1. **Install SQL Server LocalDB**
-   - Install SQL Server Express LocalDB
-   - Update connection string in `appsettings.json`
+The application can optionally use Azure Service Bus for asynchronous message processing. This is not required for basic functionality.
 
-2. **Install Azure Service Bus Emulator**
-   - Install Azure Service Bus Emulator
-   - Update Service Bus connection string
+1. **Create Azure Service Bus namespace**
+   - Go to [Azure Portal](https://portal.azure.com/)
+   - Create a Service Bus namespace
+   - Get the connection string from the namespace
 
-3. **Run the application**
-   ```bash
-   dotnet run --project src/MovieDataFetcher.Web
+2. **Create queues**
+   
+   Create two queues in your Service Bus namespace:
+   - `movie-metadata`
+   - `movie-poster`
+
+3. **Update configuration**
+   
+   Edit `src/MovieDataFetcher.Web/appsettings.json`:
+   ```json
+   {
+     "ServiceBus": {
+       "ConnectionString": "Endpoint=sb://yournamespace.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=yourkey",
+       "MetadataQueueName": "movie-metadata",
+       "PosterQueueName": "movie-poster"
+     }
+   }
    ```
 
 ## API Endpoints
 
-- `GET /api/movies/search?query={title}&page={page}` - Search for movies
+The application exposes the following REST API endpoints:
+
+- `GET /api/movies/search?query={title}&page={page}` - Search for movies by title
 - `POST /api/movies/fetch` - Fetch and save a movie with full details
+  - Request body: `{ "title": "Movie Name" }`
 - `GET /api/movies` - Get all saved movies
 - `GET /api/movies/{id}` - Get specific movie details
 - `GET /api/movies/{id}/status` - Get movie processing status
-- `POST /api/movies/{id}/process-metadata` - Manually trigger metadata processing
+- `POST /api/movies/{id}/process-metadata` - Manually trigger metadata processing (requires Service Bus)
 
 ## How It Works
 
@@ -150,127 +243,128 @@ MovieDataFetcher/
 2. **API Call**: Backend calls TMDB API to search for movies
 3. **Display**: Results are shown with movie posters and basic info
 4. **Fetch**: User clicks "Get Movie Data" to fetch detailed information
-5. **Async Processing**: Movie details are processed asynchronously:
-   - Metadata (director, year, rating, overview) is fetched and stored
-   - Poster images are downloaded and processed
-   - Service Bus messages coordinate the processing
-6. **Real-time Updates**: Blazor UI automatically updates as processing completes
-7. **Database Storage**: All data is persisted in SQL Server database
-
-## Key Features
-
-### Asynchronous Processing
-- **Message-Driven Architecture**: Uses Azure Service Bus for decoupled processing
-- **Background Services**: Metadata and poster processing happen in background
-- **Real-time Updates**: UI updates automatically as processing completes
-
-### Data Management
-- **Complete Movie Data**: Director, year, rating, overview, poster images
-- **Relational Database**: Proper entity relationships with EF Core
-- **Data Integrity**: Foreign key constraints and data validation
-
-### Modern UI
-- **Blazor Server**: Real-time updates without page refreshes
-- **Responsive Design**: Works on desktop and mobile devices
-- **Live Polling**: Automatically refreshes data every 5 seconds
-
-## Key Components
-
-### TmdbApiService
-- Handles all TMDB API interactions
-- Maps external API responses to internal models
-- Fetches movie details including director information
-- Downloads poster images
-
-### MovieProcessingService
-- Orchestrates asynchronous movie processing
-- Manages Service Bus message sending
-- Coordinates metadata and poster processing
-
-### Message Handlers
-- **MovieMetadataHandler**: Processes movie metadata in background
-- **MoviePosterHandler**: Handles poster image processing
-- **Background Services**: Run continuously to process messages
-
-### MovieRepository
-- Data access layer with Entity Framework Core
-- Implements repository pattern for clean separation
-- Handles complex queries with includes for related data
-
-### Blazor Components
-- **MovieSearch.razor**: Main search interface with real-time updates
-- **Live Polling**: Automatically refreshes data every 5 seconds
-- **Responsive Design**: Modern CSS with grid layout
+5. **Data Retrieval**: Application fetches complete movie details including:
+   - Director name (from crew credits)
+   - Release year
+   - Rating
+   - Poster image URL
+6. **Storage**: All data is persisted in SQL Server database
+7. **Real-time Updates**: Blazor UI automatically refreshes to show saved movies
 
 ## Database Schema
 
 The application uses a simplified single-table database design:
 
-- **Movies**: Core movie information with the following columns:
-  - `Id` (Primary Key)
-  - `Poster` (URL to movie poster image)
-  - `Name` (Movie title)
-  - `Director` (Movie director)
-  - `Year` (Release year)
-  - `Rating` (Movie rating out of 10)
-  - `CreatedAt` (Record creation timestamp)
-  - `UpdatedAt` (Record last update timestamp)
+**Movies Table**:
+- `Id` (int, Primary Key) - Auto-incrementing ID
+- `Name` (nvarchar, unique) - Movie title
+- `Poster` (nvarchar, nullable) - URL to movie poster image
+- `Director` (nvarchar, nullable) - Movie director name
+- `Year` (int, nullable) - Release year
+- `Rating` (decimal, nullable) - Movie rating (0-10 scale)
+- `CreatedAt` (datetime2) - Record creation timestamp
+- `UpdatedAt` (datetime2) - Record last update timestamp
 
-## Recent Improvements
+## Docker Configuration Details
 
-### ✅ Database Schema Simplification (Latest)
-- Simplified to single Movie table with 5 core columns
-- Removed complex relational tables (Genres, Actors, CrewMembers)
-- Updated all services and UI to work with simplified schema
-- Applied database migration to update schema
-- Added unique constraint on movie names to prevent duplicates
+### Services
 
-### ✅ TMDB API Integration Fixes
-- Fixed SSL connection issues with TMDB API
-- Implemented custom HttpClient configuration with certificate validation bypass
-- Added retry logic with exponential backoff for failed API calls
-- Created raw search API to preserve TMDB IDs for detailed movie information
+The `docker-compose.yml` defines the following services:
 
-### ✅ Code Cleanup
-- Removed unused methods and dead code
-- Eliminated stub/placeholder methods
-- Fixed async method warnings
-- Improved code maintainability
-- Added comprehensive logging for debugging
+1. **sqlserver**: SQL Server 2022 Express edition
+   - Accessible on port 1433
+   - Data persisted in Docker volume `sqlserver_data`
 
-### ✅ Director Information (Completed)
-- TMDB ID extraction is working correctly
-- API calls to TMDB are successful
-- Director information is being fetched and displayed for both new and existing movies
-- Automatic director fetching for existing movies with missing director information
-- Successfully extracting director names from TMDB crew data
+2. **movie-fetcher-web**: The .NET web application
+   - Accessible on port 8080 (HTTP)
+   - Automatically runs database migrations on startup
+   - Connects to SQL Server container
+   - Configured via environment variables
+
+### Environment Variables
+
+The Docker setup uses environment variables to configure the application:
+
+- `ConnectionStrings__DefaultConnection`: SQL Server connection string
+- `TmdbApi__ApiKey`: Your TMDB API key
+
+### Data Persistence
+
+Database data is stored in a Docker volume named `sqlserver_data`. This means your movie data will persist even if you stop and restart the containers. To completely reset:
+
+```bash
+docker-compose down -v  # Removes volumes
+docker-compose up -d    # Fresh start
+```
+
+## Troubleshooting
+
+### Docker Issues
+
+**Problem**: `docker-compose up` fails
+- Ensure Docker Desktop is running
+- Check that ports 1433 and 8080 are not in use
+- Try `docker-compose down -v` to clean up, then `docker-compose up -d`
+
+**Problem**: Can't connect to SQL Server
+- Wait 30-60 seconds for SQL Server to fully start
+- Check logs: `docker-compose logs sqlserver`
+
+**Problem**: Migrations don't run
+- Check web application logs: `docker-compose logs movie-fetcher-web`
+- Manually run: `docker-compose exec movie-fetcher-web dotnet ef database update`
+
+### Application Issues
+
+**Problem**: Search returns no results
+- Verify your TMDB API key is correct
+- Check the application logs for API errors
+
+**Problem**: Movies not saving
+- Check database connection in logs
+- Verify database migrations have run successfully
+
+## Development
+
+### Running Tests
+
+```bash
+dotnet test
+```
+
+### Code Formatting
+
+The project follows standard .NET coding conventions. Use Visual Studio's built-in formatter:
+- Format document: `Ctrl+K, Ctrl+D`
+- Format selection: `Ctrl+K, Ctrl+F`
+
+### Adding New Features
+
+The application follows Clean Architecture principles:
+- **Domain models**: `src/MovieDataFetcher.Infrastructure/Models/`
+- **Business logic**: `src/MovieDataFetcher.Services/`
+- **API endpoints**: `src/MovieDataFetcher.Web/Controllers/`
+- **UI components**: `src/MovieDataFetcher.Web/Components/`
 
 ## Performance Features
 
 - **Asynchronous Processing**: Non-blocking background operations
 - **Database Optimization**: Proper indexing and query optimization
-- **Caching**: In-memory caching for frequently accessed data
 - **Connection Pooling**: Efficient database connection management
-
-## Error Handling
-
-- **Comprehensive Logging**: Structured logging throughout the application
-- **Graceful Degradation**: Handles API failures gracefully
-- **Retry Logic**: Automatic retry for transient failures
-- **User Feedback**: Clear error messages in the UI
+- **HTTP Client Reuse**: Shared HttpClient instances for external API calls
 
 ## Security Considerations
 
-- **API Key Management**: Secure storage of TMDB API key
+- **API Key Management**: Store TMDB API key in configuration (use User Secrets for local development)
 - **Input Validation**: Proper validation of user inputs
 - **SQL Injection Prevention**: Parameterized queries with EF Core
-- **HTTPS Support**: Secure communication (when configured)
+- **HTTPS Support**: Configured for secure communication
 
-## Monitoring and Observability
+## License
 
-- **Structured Logging**: Detailed logs for debugging and monitoring
-- **Health Checks**: Built-in health check endpoints
-- **Performance Metrics**: Request timing and processing metrics
-- **Error Tracking**: Comprehensive error logging and tracking
+This project is provided as-is for educational and demonstration purposes.
 
-This project demonstrates enterprise-level architecture patterns and is suitable for production use with proper configuration and deployment.
+## Acknowledgments
+
+- Movie data provided by [The Movie Database (TMDB)](https://www.themoviedb.org/)
+- This product uses the TMDB API but is not endorsed or certified by TMDB

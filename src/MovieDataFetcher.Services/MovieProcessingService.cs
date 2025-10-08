@@ -152,12 +152,4 @@ public class MovieProcessingService : IMovieProcessingService
         await sender.SendMessageAsync(serviceBusMessage);
         await sender.CloseAsync();
     }
-
-}
-
-public class ServiceBusSettings
-{
-    public string ConnectionString { get; set; } = string.Empty;
-    public string MetadataQueueName { get; set; } = "movie-metadata";
-    public string PosterQueueName { get; set; } = "movie-poster";
 }

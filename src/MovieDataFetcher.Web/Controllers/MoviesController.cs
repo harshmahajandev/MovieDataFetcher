@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using MovieDataFetcher.Services.Interfaces;
 using MovieDataFetcher.Infrastructure.Models;
 using MovieDataFetcher.Infrastructure.Repositories;
+using MovieDataFetcher.Web.Models;
 
 namespace MovieDataFetcher.Web.Controllers;
 
@@ -46,89 +47,89 @@ public class MoviesController : ControllerBase
         }
     }
 
-        [HttpPost("fetch")]
-        public async Task<ActionResult<Movie>> FetchMovie([FromBody] FetchMovieRequest request)
+    [HttpPost("fetch")]
+    public async Task<ActionResult<Movie>> FetchMovie([FromBody] FetchMovieRequest request)
+    {
+        try
         {
-            try
+            if (string.IsNullOrWhiteSpace(request.Title))
             {
-                if (string.IsNullOrWhiteSpace(request.Title))
-                {
-                    return BadRequest("Title is required");
-                }
+                return BadRequest("Title is required");
+            }
 
-                // Search for the movie first using raw search to get TMDB ID
-                var rawSearchResult = await _movieDataService.SearchMoviesRawAsync(request.Title, 1);
-                if (rawSearchResult?.Results == null || !rawSearchResult.Results.Any())
-                {
-                    return NotFound($"Movie '{request.Title}' not found");
-                }
+            // Search for the movie first using raw search to get TMDB ID
+            var rawSearchResult = await _movieDataService.SearchMoviesRawAsync(request.Title, 1);
+            if (rawSearchResult?.Results == null || !rawSearchResult.Results.Any())
+            {
+                return NotFound($"Movie '{request.Title}' not found");
+            }
 
-                var firstResult = rawSearchResult.Results.First();
-                var tmdbId = firstResult.Id;
-                _logger.LogInformation("Search returned {Count} results. First result: {MovieName} (TMDB ID: {TmdbId})", 
-                    rawSearchResult.Results.Count, firstResult.Title, tmdbId);
+            var firstResult = rawSearchResult.Results.First();
+            var tmdbId = firstResult.Id;
+            _logger.LogInformation("Search returned {Count} results. First result: {MovieName} (TMDB ID: {TmdbId})", 
+                rawSearchResult.Results.Count, firstResult.Title, tmdbId);
 
-                // Check if movie already exists in database by name
-                var existingMovie = await _movieRepository.GetByNameAsync(firstResult.Title);
-                if (existingMovie != null)
+            // Check if movie already exists in database by name
+            var existingMovie = await _movieRepository.GetByNameAsync(firstResult.Title);
+            if (existingMovie != null)
+            {
+                _logger.LogInformation("Movie '{MovieName}' already exists in database with ID {Id}", firstResult.Title, existingMovie.Id);
+                
+                // If director is missing, try to fetch it
+                if (string.IsNullOrEmpty(existingMovie.Director))
                 {
-                    _logger.LogInformation("Movie '{MovieName}' already exists in database with ID {Id}", firstResult.Title, existingMovie.Id);
-                    
-                    // If director is missing, try to fetch it
-                    if (string.IsNullOrEmpty(existingMovie.Director))
+                    _logger.LogInformation("Director missing for existing movie '{MovieName}', fetching details...", firstResult.Title);
+                    var existingMovieDetails = await _movieDataService.GetMovieDetailsAsync(tmdbId);
+                    if (existingMovieDetails != null && !string.IsNullOrEmpty(existingMovieDetails.Director))
                     {
-                        _logger.LogInformation("Director missing for existing movie '{MovieName}', fetching details...", firstResult.Title);
-                        var existingMovieDetails = await _movieDataService.GetMovieDetailsAsync(tmdbId);
-                        if (existingMovieDetails != null && !string.IsNullOrEmpty(existingMovieDetails.Director))
-                        {
-                            existingMovie.Director = existingMovieDetails.Director;
-                            existingMovie.UpdatedAt = DateTime.UtcNow;
-                            await _movieRepository.UpdateAsync(existingMovie);
-                            _logger.LogInformation("Updated director for '{MovieName}' to '{Director}'", firstResult.Title, existingMovieDetails.Director);
-                        }
+                        existingMovie.Director = existingMovieDetails.Director;
+                        existingMovie.UpdatedAt = DateTime.UtcNow;
+                        await _movieRepository.UpdateAsync(existingMovie);
+                        _logger.LogInformation("Updated director for '{MovieName}' to '{Director}'", firstResult.Title, existingMovieDetails.Director);
                     }
-                    
-                    return Ok(existingMovie);
                 }
                 
-                var movieDetails = await _movieDataService.GetMovieDetailsAsync(tmdbId);
-                if (movieDetails == null)
-                {
-                    _logger.LogWarning("Could not fetch detailed information for movie '{MovieName}' (TMDB ID: {TmdbId})", firstResult.Title, tmdbId);
-                    // Fall back to basic search result
-                    movieDetails = new Movie
-                    {
-                        Name = firstResult.Title,
-                        Year = firstResult.ReleaseDate?.Year,
-                        Rating = firstResult.VoteAverage,
-                        Poster = firstResult.PosterPath != null ? $"https://image.tmdb.org/t/p/w500{firstResult.PosterPath}" : null
-                    };
-                }
-
-                // Create a new movie record with detailed info
-                var newMovie = new Movie
-                {
-                    Name = movieDetails.Name,
-                    Poster = movieDetails.Poster,
-                    Year = movieDetails.Year,
-                    Rating = movieDetails.Rating,
-                    Director = movieDetails.Director,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
-                };
-
-                await _movieRepository.AddAsync(newMovie);
-                _logger.LogInformation("Added new movie '{MovieName}' with director '{Director}' to database with ID {Id}", 
-                    newMovie.Name, newMovie.Director, newMovie.Id);
-
-                return Ok(newMovie);
+                return Ok(existingMovie);
             }
-            catch (Exception ex)
+            
+            var movieDetails = await _movieDataService.GetMovieDetailsAsync(tmdbId);
+            if (movieDetails == null)
             {
-                _logger.LogError(ex, "Error fetching movie: {Title}", request.Title);
-                return StatusCode(500, "An error occurred while fetching the movie");
+                _logger.LogWarning("Could not fetch detailed information for movie '{MovieName}' (TMDB ID: {TmdbId})", firstResult.Title, tmdbId);
+                // Fall back to basic search result
+                movieDetails = new Movie
+                {
+                    Name = firstResult.Title,
+                    Year = firstResult.ReleaseDate?.Year,
+                    Rating = firstResult.VoteAverage,
+                    Poster = firstResult.PosterPath != null ? $"https://image.tmdb.org/t/p/w500{firstResult.PosterPath}" : null
+                };
             }
+
+            // Create a new movie record with detailed info
+            var newMovie = new Movie
+            {
+                Name = movieDetails.Name,
+                Poster = movieDetails.Poster,
+                Year = movieDetails.Year,
+                Rating = movieDetails.Rating,
+                Director = movieDetails.Director,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await _movieRepository.AddAsync(newMovie);
+            _logger.LogInformation("Added new movie '{MovieName}' with director '{Director}' to database with ID {Id}", 
+                newMovie.Name, newMovie.Director, newMovie.Id);
+
+            return Ok(newMovie);
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching movie: {Title}", request.Title);
+            return StatusCode(500, "An error occurred while fetching the movie");
+        }
+    }
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Movie>>> GetMovies()
@@ -218,20 +219,4 @@ public class MoviesController : ControllerBase
             return StatusCode(500, "An error occurred while processing metadata");
         }
     }
-}
-
-public class FetchMovieRequest
-{
-    public string Title { get; set; } = string.Empty;
-}
-
-public class MovieStatusResponse
-{
-    public int MovieId { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string? Director { get; set; }
-    public int? Year { get; set; }
-    public decimal? Rating { get; set; }
-    public bool HasPoster { get; set; }
-    public bool IsComplete { get; set; }
 }
