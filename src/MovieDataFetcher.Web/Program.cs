@@ -7,6 +7,7 @@ using MovieDataFetcher.Services.MessageHandlers;
 using MovieDataFetcher.Services.Interfaces;
 using Polly;
 using Polly.Extensions.Http;
+using MovieDataFetcher.Services.Models;
 
 namespace MovieDataFetcher.Web;
 

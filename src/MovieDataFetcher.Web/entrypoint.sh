@@ -10,7 +10,7 @@ sleep 15
 # Run database migrations
 echo "Running database migrations..."
 cd /app
-dotnet ef database update --project MovieDataFetcher.Infrastructure/MovieDataFetcher.Infrastructure.csproj --startup-project MovieDataFetcher.Web/MovieDataFetcher.Web.csproj --verbose || echo "Migration failed or already up to date"
+dotnet ef database update --project src/MovieDataFetcher.Infrastructure/MovieDataFetcher.Infrastructure.csproj --startup-project src/MovieDataFetcher.Web/MovieDataFetcher.Web.csproj --verbose || echo "Migration failed or already up to date"
 
 # Start the application
 echo "Starting application..."

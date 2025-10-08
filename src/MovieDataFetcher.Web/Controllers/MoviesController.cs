@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using MovieDataFetcher.Services.Interfaces;
 using MovieDataFetcher.Infrastructure.Models;
-using MovieDataFetcher.Infrastructure.Repositories;
 using MovieDataFetcher.Web.Models;
+using MovieDataFetcher.Services.Models;
 
 namespace MovieDataFetcher.Web.Controllers;
 
@@ -66,7 +66,7 @@ public class MoviesController : ControllerBase
 
             var firstResult = rawSearchResult.Results.First();
             var tmdbId = firstResult.Id;
-            _logger.LogInformation("Search returned {Count} results. First result: {MovieName} (TMDB ID: {TmdbId})", 
+            _logger.LogInformation("Search returned {Count} results. First result: {MovieName} (TMDB ID: {TmdbId})",
                 rawSearchResult.Results.Count, firstResult.Title, tmdbId);
 
             // Check if movie already exists in database by name
@@ -74,7 +74,7 @@ public class MoviesController : ControllerBase
             if (existingMovie != null)
             {
                 _logger.LogInformation("Movie '{MovieName}' already exists in database with ID {Id}", firstResult.Title, existingMovie.Id);
-                
+
                 // If director is missing, try to fetch it
                 if (string.IsNullOrEmpty(existingMovie.Director))
                 {
@@ -88,10 +88,10 @@ public class MoviesController : ControllerBase
                         _logger.LogInformation("Updated director for '{MovieName}' to '{Director}'", firstResult.Title, existingMovieDetails.Director);
                     }
                 }
-                
+
                 return Ok(existingMovie);
             }
-            
+
             var movieDetails = await _movieDataService.GetMovieDetailsAsync(tmdbId);
             if (movieDetails == null)
             {
@@ -119,7 +119,7 @@ public class MoviesController : ControllerBase
             };
 
             await _movieRepository.AddAsync(newMovie);
-            _logger.LogInformation("Added new movie '{MovieName}' with director '{Director}' to database with ID {Id}", 
+            _logger.LogInformation("Added new movie '{MovieName}' with director '{Director}' to database with ID {Id}",
                 newMovie.Name, newMovie.Director, newMovie.Id);
 
             return Ok(newMovie);
@@ -210,7 +210,7 @@ public class MoviesController : ControllerBase
 
             // Manually trigger metadata processing for testing
             await _processingService.ProcessMovieMetadataAsync(0, movie.Name);
-            
+
             return Ok(new { message = "Metadata processing triggered" });
         }
         catch (Exception ex)

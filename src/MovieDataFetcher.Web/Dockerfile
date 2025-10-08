@@ -1,7 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
-WORKDIR /app
-EXPOSE 8080
-
+# Build stage
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
@@ -20,34 +17,32 @@ COPY src/ .
 WORKDIR "/src/MovieDataFetcher.Web"
 RUN dotnet build "MovieDataFetcher.Web.csproj" -c Release -o /app/build
 
+# Publish stage
 FROM build AS publish
 RUN dotnet publish "MovieDataFetcher.Web.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # Install EF Core tools for migrations
-RUN dotnet tool install --global dotnet-ef
+RUN dotnet tool install --global dotnet-ef --version 8.0.0
 ENV PATH="$PATH:/root/.dotnet/tools"
 
-FROM base AS final
+# Final stage - using SDK image to have dotnet-ef available
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS final
 WORKDIR /app
-
-# Install EF Core tools in the final image
-USER root
-RUN apt-get update && apt-get install -y wget
-RUN wget -q https://packages.microsoft.com/config/debian/11/packages-microsoft-prod.deb
-RUN dpkg -i packages-microsoft-prod.deb
-RUN apt-get update && apt-get install -y dotnet-sdk-8.0
-RUN dotnet tool install --global dotnet-ef
-ENV PATH="$PATH:/root/.dotnet/tools"
 
 # Copy published app
 COPY --from=publish /app/publish .
 
-# Copy migration projects for running migrations
-COPY --from=build /src/MovieDataFetcher.Infrastructure /app/MovieDataFetcher.Infrastructure
-COPY --from=build /src/MovieDataFetcher.Web /app/MovieDataFetcher.Web
+# Copy source projects for running migrations
+COPY --from=build /src /app/src
 
-# Create and copy entrypoint script
+# Copy dotnet-ef tool from publish stage
+COPY --from=publish /root/.dotnet/tools /root/.dotnet/tools
+ENV PATH="$PATH:/root/.dotnet/tools"
+
+# Copy entrypoint script
 COPY src/MovieDataFetcher.Web/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
+
+EXPOSE 8080
 
 ENTRYPOINT ["/app/entrypoint.sh"]
